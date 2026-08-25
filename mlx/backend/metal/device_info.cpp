@@ -2,6 +2,8 @@
 
 #include <sys/sysctl.h>
 
+#include <cstdlib>
+
 #include "mlx/backend/gpu/device_info.h"
 #include "mlx/backend/metal/device.h"
 #include "mlx/backend/metal/metal.h"
@@ -37,8 +39,17 @@ device_info(int device_index) {
 
     size_t rsrc_limit = 0;
     sysctlbyname("iogpu.rsrc_limit", &rsrc_limit, &length, NULL, 0);
+    // MLX_RESOURCE_LIMIT overrides both the sysctl and the fallback.
+    if (const char* limit_env = std::getenv("MLX_RESOURCE_LIMIT")) {
+      rsrc_limit = std::strtoull(limit_env, nullptr, 10);
+    }
     if (rsrc_limit == 0) {
-      rsrc_limit = 499000;
+      // Measured on M3 Ultra / macOS 26 (Tahoe): the per-process Metal
+      // buffer-object ceiling is ~2^22 (4,194,304); newBuffer returns nil
+      // past it (soft failure, no SIGABRT). The iogpu.rsrc_limit sysctl
+      // no longer exists on Tahoe, making the old 499000 fallback ~8x
+      // conservative. 2000000 keeps a 2x margin below the measured wall.
+      rsrc_limit = 2000000;
     }
 
     return {
