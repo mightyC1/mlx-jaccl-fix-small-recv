@@ -1,3 +1,25 @@
+<!-- fork-notice -->
+> ## ⚠️ Fork notice — `mightyC1/mlx-jaccl-fix-small-recv`
+>
+> Build-from-source **pin for [`mightyC1/exo`](https://github.com/mightyC1/exo)**
+> (4× M3 Ultra, Thunderbolt-RDMA). Base:
+> `rltakashige/mlx-jaccl-fix-small-recv` branch `address-rdma-gpu-locks` @ `cc3f3e60`
+> (JACCL RDMA fixes over `ml-explore/mlx`).
+>
+> **Branch `mightyC1` delta — one commit:**
+> `metal: resource-limit fallback 499000 -> 2000000 + MLX_RESOURCE_LIMIT override`
+>
+> Rationale (measured, M3 Ultra / macOS 26 Tahoe): the real per-process Metal
+> buffer-object ceiling is **~2²² (4,194,304)** with a *soft* failure past it
+> (nil alloc → RuntimeError, no SIGABRT); the `iogpu.rsrc_limit` sysctl no longer
+> exists on Tahoe, so upstream's 499000 fallback is ~8× conservative and kills
+> legitimate long-decode workloads. `MLX_RESOURCE_LIMIT=<n>` overrides both the
+> sysctl and the fallback at runtime.
+>
+> CI and dependabot are disabled here on purpose: this repo is consumed only as a
+> `uv` git pin and compiled on the target nodes. Rebase policy: rebase `mightyC1`
+> onto a new upstream base; the single commit cherry-picks cleanly.
+
 # MLX
 
 [**Quickstart**](#quickstart) | [**Installation**](#installation) |
